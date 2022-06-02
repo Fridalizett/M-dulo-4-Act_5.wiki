@@ -62,13 +62,148 @@ class Fist(pygame.sprite.Sprite):
 ```
 
 ```Py
+class Chimp(pygame.sprite.Sprite):
+    """moves a monkey critter across the screen. it can spin the
+       monkey when it is punched."""
+    def __init__(self):
+        pygame.sprite.Sprite.__init__(self) #call Sprite intializer
+        self.image, self.rect = load_image('ghost.bmp', -1)
+        screen = pygame.display.get_surface()
+        self.area = screen.get_rect()
+        self.rect.topleft = 10, 10
+        
+        self.move = 9
+        self.direccion = random.randrange(5, 10)
+        #self.rect.v_aleatoria_y = random.randrange(1, 10)
+        self.dizzy = 0
+
+    def update(self):
+        "walk or spin, depending on the monkeys state"
+        if self.dizzy:
+            self._spin()
+        else:
+            self._walk()
 ```
 
 ```Py
+def _walk(self):
+        "move the monkey across the screen, and turn at the ends"
+        newpos = self.rect.move((self.move, self.direccion))
+
+        if  self.rect.top < self.area.top or \
+            self.rect.bottom > self.area.bottom or \
+            self.rect.left < self.area.left or \
+            self.rect.right > self.area.right:
+            self.move = -self.move
+            newpos = self.rect.move((self.move, 0))
+            self.image = pygame.transform.flip(self.image, 1, 0)
+        if self.rect.top < self.area.top:
+            self.direccion = random.randrange(5,10)
+            newpos = self.rect.move((self.move, self.direccion))
+            self.image = pygame.transform.flip(self.image, 1, 0)
+        if  self.rect.bottom > self.area.bottom:
+            self.direccion = -random.randrange(5,10)
+            newpos = self.rect.move((self.move, self.direccion))
+            self.image = pygame.transform.flip(self.image, 1, 0)
+        
+            #mover arriba abajo
+
+        self.rect = newpos 
 ```
 
 ```Py
+    def _spin(self):
+        "spin the monkey image"
+        center = self.rect.center
+        self.dizzy = self.dizzy + 12
+        if self.dizzy >= 360:
+            self.dizzy = 0
+            self.image = self.original
+        else:
+            rotate = pygame.transform.rotate
+            self.image = rotate(self.original, self.dizzy)
+        self.rect = self.image.get_rect(center=center)
+
+    def punched(self):
+        "this will cause the monkey to start spinning"
+        if not self.dizzy:
+            self.dizzy = 1
+            self.original = self.image
 ```
 
 ```Py
+def main():
+    """this function is called when the program starts.
+       it initializes everything it needs, then runs in
+       a loop until the function returns."""
+#Initialize Everything
+    pygame.init()
+    screen = pygame.display.set_mode((800, 600))
+    pygame.display.set_caption('TE2003')
+    pygame.mouse.set_visible(0)
+
+#Create The Backgound
+    background = pygame.Surface(screen.get_size())
+    background = background.convert()
+    background.fill((174, 255, 254))
+
+#Put Text On The Background, Centered
+    if pygame.font:
+        font = pygame.font.Font(None, 36)
+        text = font.render("TE2003 Embebidos avanzados", 1, (10, 10, 10))
+        textpos = text.get_rect(centerx=background.get_width()/2)
+        background.blit(text, textpos)
+
+#Display The Background
+    screen.blit(background, (0, 0))
+    pygame.display.flip()
+
+#Prepare Game Objects
+    clock = pygame.time.Clock()
+    whiff_sound = pygame.mixer.Sound('gunshot.wav')
+    punch_sound = pygame.mixer.Sound('pacman-dies.wav')
+    #
+    # whiff_sound = pygame.mixer.music.play((r'C:\Users\L03038590\Documents\TE2003\mod4_linux_embebido\whiff.wav'))
+    # punch_sound = pygame.mixer.music.play((r'C:\Users\L03038590\Documents\TE2003\mod4_linux_embebido\punch.wav'))
+    chimp = Chimp()
+    fist = Fist()
+    allsprites = pygame.sprite.RenderPlain((fist, chimp))
+
+
+```
+```Py
+#Main Loop
+    going = True
+    while going:
+        clock.tick(60)
+
+        #Handle Input Events
+        for event in pygame.event.get():
+            if event.type == QUIT:
+                going = False
+            elif event.type == KEYDOWN and event.key == K_ESCAPE:
+                going = False
+            elif event.type == MOUSEBUTTONDOWN:
+                if fist.punch(chimp):
+                    punch_sound.play() #punch
+                    chimp.punched()
+                else:
+                    whiff_sound.play() #miss
+            elif event.type == MOUSEBUTTONUP:
+                fist.unpunch()
+
+        allsprites.update()
+
+        #Draw Everything
+        screen.blit(background, (0, 0))
+        allsprites.draw(screen)
+        pygame.display.flip()
+
+    pygame.quit()
+```
+
+```Py
+#this calls the 'main' function when this script is executed
+if __name__ == '__main__':
+    main()
 ```
