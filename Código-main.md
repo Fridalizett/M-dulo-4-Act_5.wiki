@@ -1,3 +1,4 @@
+Para el código se emplean diversas librerías las cuales son añadidas al inicio del código, así como la inicialización de las funciones que servirán para usar textos y sonidos. Del mismo modo se define la dirección de la carpeta donde se encuentra el proyecto y los archivos que se usarán.
 ```Py 
 #Import Modules
 import os, pygame
